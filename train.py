@@ -3,13 +3,8 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import confusion_matrix, roc_auc_score
 
-from data import Dataset, MAGIC_CSV, RANDOM_STATE
-from models import build_models
-
-
-def fit_models(X, y, *, models=None, random_state=RANDOM_STATE):
-    if models is None:
-        models = build_models(random_state)
+def fit_models(models, X, y):
+    'Обучение моделей на тренировочной выборке.'
     if not models:
         raise ValueError("Добавьте хотя бы одну модель.")
 
@@ -21,18 +16,8 @@ def fit_models(X, y, *, models=None, random_state=RANDOM_STATE):
     return fitted
 
 
-def fit_for_validation(dataset, *, positive_label="g"):
-    dataset.load()
-    X_train, y_train = dataset.xy(dataset.train)
-    X_val, y_val = dataset.xy(dataset.val)
-    models = fit_models(
-        X_train, y_train.eq(positive_label), random_state=dataset.random_state
-    )
-    return models, X_val, y_val.eq(positive_label)
-
-
 def positive_probability(model, X, *, positive_label=True):
-    'Возвращает вероятности выбранного класса.'
+    'Предсказания для бинарной классификации положительного класса для ОДНОЙ МОДЕЛИ.'
     classes = list(model.classes_)
     if positive_label not in classes:
         raise ValueError(f"У модели нет класса {positive_label!r}.")
@@ -40,12 +25,12 @@ def positive_probability(model, X, *, positive_label=True):
 
 
 def predict_values(model, X):
-    'Возвращает численные прогнозы регрессора.'
+    'Возвращает численные прогнозы регрессора для ОДНОЙ МОДЕЛИ'
     return model.predict(X)
 
 
-def predict_scores(models, X, *, predict=positive_probability):
-    'Собирает по одному численному прогнозу на объект от каждой модели.'
+def predict_scores(models, X, *, predict):
+    'Собрать прогнозы ВСЕХ МОДЕЛЕЙ'
     scores = {}
     for name, model in models.items():
         values = np.asarray(predict(model, X), dtype=float)
@@ -56,7 +41,8 @@ def predict_scores(models, X, *, predict=positive_probability):
 
 
 def evaluate_models(models, X, y):
-    scores = predict_scores(models, X)
+    "Расчёт метрик и матриц ошибок для всех моделей на одном наборе данных."
+    scores = predict_scores(models, X, predict=positive_probability)
     metrics = {}
     matrices = {}
 
@@ -76,14 +62,3 @@ def evaluate_models(models, X, y):
 
     results = pd.DataFrame.from_dict(metrics, orient="index")
     return results.sort_values("ROC AUC", ascending=False), matrices
-
-
-def main():
-    dataset = Dataset(MAGIC_CSV, index_col=0)
-    models, X_val, y_val = fit_for_validation(dataset)
-    results, _ = evaluate_models(models, X_val, y_val)
-    print(results.round(5).to_string())
-
-
-if __name__ == "__main__":
-    main()

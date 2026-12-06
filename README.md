@@ -1,2 +1,21 @@
 # genetic-ensemble
-Genetic optimization of machine learning ensemble structure
+
+Классификация гамма-сигнала и адронного фона на MAGIC Gamma Telescope.
+
+
+## Запуск
+
+В активированном окружении проекта:
+
+```powershell
+python train.py
+python ensemble.py
+```
+
+- `data.py` — загрузка CSV, удаление точных повторов и разбиение на выборки.
+- `models.py` — список базовых моделей и пайплайнов.
+- `train.py` — обучение и сравнение одиночных моделей на валидации.
+- `ensemble.py` — сравнение одиночных моделей с ансамблем с равными весами.
+
+`01_eda.ipynb` содержит разведочный анализ. `02_baseline.ipynb` и
+`03_ensemble.ipynb` импортируют те же модули для интерактивного просмотра результатов.

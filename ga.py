@@ -2,6 +2,9 @@ from dataclasses import dataclass
 from numbers import Integral
 
 import numpy as np
+import pandas as pd
+
+from ensemble import ensemble_predict
 
 
 @dataclass(frozen=True)
@@ -27,24 +30,27 @@ class GAConfig:
             raise ValueError("Масштаб мутации должен быть конечным и неотрицательным.")
 
 
-@dataclass(frozen=True)
-class GAResult:
-    weights: np.ndarray
-    history: tuple[float, ...]
+def optimize_weights_ga(model_scores, y, *, fitness, config, maximize=True):
+    'Подбирает веса ансамбля на переданной выборке.'
+    n_models = model_scores.shape[1]
+    if n_models == 0:
+        raise ValueError('Таблица прогнозов должна содержать хотя бы одну модель.')
+    if len(model_scores) != len(y):
+        raise ValueError('Число прогнозов должно совпадать с числом ответов.')
+    if isinstance(y, pd.Series) and not y.index.equals(model_scores.index):
+        raise ValueError('Индексы прогнозов и ответов должны совпадать.')
 
-
-def optimize_weights(n_models, fitness, *, config=GAConfig(), maximize=True):
-    'Ищет неотрицательные веса с суммой 1. В истории есть начальное поколение.'
-    if not isinstance(n_models, Integral) or n_models < 1:
-        raise ValueError("Число моделей должно быть положительным целым.")
-
+    predictions = model_scores.to_numpy(dtype=float)
     rng = np.random.default_rng(config.seed)
     population = rng.dirichlet(np.ones(n_models), size=config.population_size)
     population[0] = 1 / n_models
     direction = 1 if maximize else -1
 
     def score(population):
-        values = np.array([fitness(weights) for weights in population], dtype=float)
+        values = np.array(
+            [fitness(y, ensemble_predict(predictions, weights)) for weights in population],
+            dtype=float,
+        )
         if values.shape != (len(population),) or not np.isfinite(values).all():
             raise ValueError("Функция приспособленности должна вернуть одно конечное число.")
         return values
@@ -78,4 +84,5 @@ def optimize_weights(n_models, fitness, *, config=GAConfig(), maximize=True):
         best = (direction * scores).argmax()
         history.append(float(scores[best]))
 
-    return GAResult(population[best].copy(), tuple(history))
+    weights = pd.Series(population[best], index=model_scores.columns, name='Вес')
+    return weights, history
