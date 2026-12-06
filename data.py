@@ -6,8 +6,10 @@ from sklearn.model_selection import train_test_split
 
 RANDOM_STATE = 42
 PROJECT_DIR = Path(__file__).resolve().parent
-MAGIC_CSV = PROJECT_DIR / 'data' / 'telescope_data.csv'
-
+MAGIC_CSV = PROJECT_DIR / 'data' / 'telescope_data.csv' # Classification
+DIABETS_CSV = PROJECT_DIR / 'data' / 'diabetes_binary_5050split_health_indicators_BRFSS2015.csv' # Classification
+HOUSING_CSV = PROJECT_DIR / 'data' / 'housing.csv' # Regression
+DIAMONDS_CSV = PROJECT_DIR / 'data' / 'diamonds.csv' # Regression 
 
 class Dataset:
     def __init__(
@@ -30,7 +32,7 @@ class Dataset:
         self.val_size = val_size
         self.random_state = random_state
 
-    def load(self):
+    def load(self): 
         if self.path is None:
             self.raw = self.frame.copy()
         else:
@@ -59,3 +61,5 @@ class Dataset:
             self.y_test = self.y_test.eq(self.positive_label)
 
         return self
+
+

@@ -3,13 +3,15 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import confusion_matrix, roc_auc_score
 
-def fit_models(models, X, y):
+def fit_models(models, X, y, *, verbose=True):
     'Обучение моделей на тренировочной выборке.'
     if not models:
         raise ValueError("Добавьте хотя бы одну модель.")
 
     fitted = {}
-    for name, model in models.items():
+    for number, (name, model) in enumerate(models.items(), start=1):
+        if verbose:
+            print(f'Обучение {number}/{len(models)}: {name}', flush=True)
         estimator = clone(model)
         estimator.fit(X, y)
         fitted[name] = estimator

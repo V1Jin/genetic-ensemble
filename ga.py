@@ -30,7 +30,7 @@ class GAConfig:
             raise ValueError("Масштаб мутации должен быть конечным и неотрицательным.")
 
 
-def optimize_weights_ga(model_scores, y, *, fitness, config, maximize=True):
+def optimize_weights_ga(model_scores, y, *, fitness, config, maximize=True, verbose=True):
     'Подбирает веса ансамбля на переданной выборке.'
     n_models = model_scores.shape[1]
     if n_models == 0:
@@ -55,11 +55,15 @@ def optimize_weights_ga(model_scores, y, *, fitness, config, maximize=True):
             raise ValueError("Функция приспособленности должна вернуть одно конечное число.")
         return values
 
+    if verbose:
+        print('ГА: оценка начальной популяции', flush=True)
     scores = score(population)
     best = (direction * scores).argmax()
     history = [float(scores[best])]
 
-    for _ in range(config.generations):
+    for generation in range(1, config.generations + 1):
+        if verbose:
+            print(f'ГА: поколение {generation}/{config.generations}', flush=True)
         competitors = rng.integers(
             config.population_size, size=(config.population_size - 1, 2, config.tournament_size)
         )
