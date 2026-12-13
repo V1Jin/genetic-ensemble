@@ -14,7 +14,7 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Data
-data/*.csv
+/experiments/data/*.csv
 
 # Environment variables
 .env
